@@ -218,9 +218,16 @@ async function reserveAsset(assetId: string, qty: number): Promise<boolean> {
   return true;
 }
 
+/** คืนยอด onLoan -= qty · ไม่ปล่อยให้ติดลบ (dev clamp ที่ 0 เหมือนกัน) — ไม่ match = ตัวนับเพี้ยน log ไว้ */
 async function releaseAsset(assetId: string, qty: number): Promise<void> {
   if (isMongoConfigured()) {
-    await (await collection<Asset>('assets')).updateOne({ id: assetId }, { $inc: { onLoan: -qty } });
+    const result = await (await collection<Asset>('assets')).updateOne(
+      { id: assetId, onLoan: { $gte: qty } },
+      { $inc: { onLoan: -qty } }
+    );
+    if (result.matchedCount === 0) {
+      console.error('releaseAsset: ไม่พบครุภัณฑ์หรือ onLoan น้อยกว่ายอดที่คืน', { assetId, qty });
+    }
     return;
   }
   const rows = await readJsonArray<Asset>(FILES.assets);
@@ -329,6 +336,22 @@ async function takeReturn(loanId: string, qty: number): Promise<boolean> {
   return true;
 }
 
+/** ย้อน takeReturn เมื่อบันทึกประวัติคืนไม่สำเร็จ — ผู้ใช้กดส่งซ้ำได้โดยยอดไม่ถูกนับสองครั้ง */
+async function untakeReturn(loanId: string, qty: number): Promise<void> {
+  if (isMongoConfigured()) {
+    await (await collection<Loan>('loans')).updateOne(
+      { id: loanId, returned: { $gte: qty } },
+      { $inc: { returned: -qty } }
+    );
+    return;
+  }
+  const rows = await readJsonArray<Loan>(FILES.loans);
+  const loan = rows.find((l) => l.id === loanId);
+  if (!loan) return;
+  loan.returned = Math.max(0, loan.returned - qty);
+  await writeJsonArray(FILES.loans, rows);
+}
+
 export async function listReturns(): Promise<ReturnView[]> {
   const [returns, [loans, assets, borrowers]] = await Promise.all([
     readAll<EquipmentReturn>('returns'),
@@ -352,17 +375,30 @@ export async function createReturn(input: ReturnInput, actor: Actor): Promise<Eq
     receivedBy: actor,
     createdAt: new Date().toISOString(),
   };
+  // บันทึกประวัติก่อนแล้วค่อยคืนยอดครุภัณฑ์:
+  // - บันทึกประวัติล้ม → ย้อนยอดคืนในรายการยืม แล้วโยน error (กดซ้ำได้ ไม่นับซ้ำ)
+  // - คืนยอดครุภัณฑ์ล้ม → การคืนสำเร็จแล้วจริง ไม่โยน (ไม่ชวนกดซ้ำ) · onLoan สูงกว่าจริง
+  //   = ทิศปลอดภัย (ยืมได้น้อยลง ไม่ใช่ยืมเกิน) log ไว้ไล่แก้มือ
   try {
-    await releaseAsset(loan.assetId, input.qty);
     await insertRow('returns', record);
   } catch (err) {
-    // ยอดค้างของรายการยืมนับไปแล้ว (ตัวจริงที่ผู้ใช้เห็น) — ขั้นตามหลังล้ม ต้อง log ไว้ไล่แก้มือ
+    await untakeReturn(loan.id, input.qty).catch((undoErr) =>
+      console.error(
+        'createReturn: บันทึกประวัติคืนไม่สำเร็จ และย้อนยอดคืนในรายการยืมไม่สำเร็จ',
+        { loanId: loan.id, qty: input.qty },
+        undoErr
+      )
+    );
+    throw err;
+  }
+  try {
+    await releaseAsset(loan.assetId, input.qty);
+  } catch (err) {
     console.error(
-      'createReturn: นับยอดคืนในรายการยืมแล้ว แต่ปรับยอดครุภัณฑ์/บันทึกประวัติคืนไม่สำเร็จ',
+      'createReturn: บันทึกการคืนแล้ว แต่คืนยอดครุภัณฑ์ (onLoan) ไม่สำเร็จ',
       { loanId: loan.id, assetId: loan.assetId, qty: input.qty },
       err
     );
-    throw err;
   }
 
   const asset = await findById<Asset>('assets', loan.assetId);
