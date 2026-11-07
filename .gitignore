@@ -52,6 +52,9 @@ yarn-error.log*
 # คลังไฟล์ — dev fallback ของ Mongo
 /data/file-library.json
 
+# ยืม–คืนครุภัณฑ์ — dev fallback ของ Mongo
+/data/equipment-*.json
+
 # vercel
 .vercel
 

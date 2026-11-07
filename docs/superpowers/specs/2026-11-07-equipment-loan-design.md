@@ -95,7 +95,7 @@ type AuditEntry = {
   email?: string;
   action: 'create-asset' | 'update-asset' | 'create-borrower' | 'update-borrower'
         | 'create-loan' | 'return';
-  details: string;     // รหัสครุภัณฑ์ / ชื่อผู้ยืม / id รายการยืม
+  details: string;     // ครุภัณฑ์: รหัส · ผู้ยืม: ชื่อ · ยืม: "<รหัส> ×<จำนวน> → <ผู้ยืม>" · คืน: "<รหัส> ×<จำนวน>"
 };
 ```
 
@@ -195,7 +195,7 @@ dev fallback (ไฟล์ JSON) ทำขั้นเดียวกันแ�
 
 ### 4.1 CSV
 
-- นำหน้าด้วย BOM (`﻿`) ให้ Excel อ่านภาษาไทยถูก · แยกบรรทัด `\r\n` · ทุกช่องครอบ `"` และ `"` → `""`
+- นำหน้าด้วย BOM (`﻿`) ให้ Excel อ่านภาษาไทยถูก · แยกบรรทัด `\r\n` · ทุกช่องครอบ `"` และ `"` → `""` · ไม่มีแถว = BOM + หัวคอลัมน์
 - ค่าที่ขึ้นต้นด้วย `= + @ - \t \r` เติม `'` นำหน้า (กัน CSV injection เหมือนแอปเดิม)
 - หัวคอลัมน์ภาษาไทย ไม่ส่ง `onLoan`/`id` ภายใน ยกเว้น id รายการยืมใน loans/returns เพื่อโยงกัน
 - `Content-Disposition: attachment; filename="equipment-<type>-<YYYY-MM-DD>.csv"` · `Cache-Control: no-store`
@@ -261,7 +261,7 @@ dev fallback (ไฟล์ JSON) ทำขั้นเดียวกันแ�
 | `src/lib/equipment-schema.ts` | zod schema ของ asset / borrower / loan / return |
 | `src/lib/equipment.test.ts` · `src/lib/equipment-schema.test.ts` | เทสต์ของข้างบน |
 | `src/lib/equipment-store.ts` | SERVER ONLY: CRUD + `createLoan` / `createReturn` / `updateAsset` ตามข้อ 2 + audit (Mongo + dev fallback) |
-| `src/lib/equipment-store.test.ts` | เทสต์ store บน dev fallback |
+| `src/lib/equipment-http.ts` | SERVER ONLY: แปลง error ของ store/zod เป็น response |
 | `src/lib/equipment-api.ts` | client API + SWR keys |
 | `src/pages/api/admin/equipment/*.ts` · `assets/[id].ts` · `borrowers/[id].ts` | route ข้อ 4 |
 | `src/components/equipment/EquipmentTabs.tsx` | แถบแท็บ |
@@ -278,11 +278,11 @@ dev fallback (ไฟล์ JSON) ทำขั้นเดียวกันแ�
   - `nowBangkok`: เวลา UTC 17:30 = วันถัดไป 00:30 เวลาไทย
   - `toCsv`: มี BOM · `"` ถูก escape · ค่าขึ้นต้น `= + @ -` ถูกเติม `'` · ไม่มีแถว = BOM อย่างเดียว
   - `joinLoans` / `joinReturns`: เติมชื่อครุภัณฑ์/ผู้ยืม · `outstanding` · `overdue`
-- `equipment-store.test.ts` (dev fallback ในโฟลเดอร์ชั่วคราว):
-  - ยืมเกินยอดถูกปฏิเสธ · ยืมสองครั้งรวมกันเกินยอดถูกปฏิเสธ · `onLoan` ถูกต้องหลังยืม
-  - คืนบางส่วนแล้วคืนเกินยอดค้างถูกปฏิเสธ · คืนแล้ว `onLoan` ลด
-  - ลดจำนวนครุภัณฑ์ต่ำกว่า `onLoan` ถูกปฏิเสธ · รหัสซ้ำ = `duplicate_code`
-  - insert รายการยืมล้ม → `onLoan` ถูกคืนค่า
+- การตัดสินของ store แยกเป็นฟังก์ชันบริสุทธิ์ใน `equipment.ts` แล้วเทสต์ตรงนั้น (vitest ของ repo ครอบเฉพาะ logic ไม่มี DB):
+  - `canReserve`: ยืมพอดียอด ผ่าน · เกินหนึ่งชิ้น ไม่ผ่าน · ยืมสองครั้งรวมกันเกินยอด ครั้งที่สองไม่ผ่าน
+  - `canReturn`: คืนบางส่วนแล้วคืนเกินยอดค้าง ไม่ผ่าน
+  - `reserveThenInsert`: จองไม่ได้ = null ไม่ insert · insert ล้ม = release แล้วโยน error เดิม
+  - store ที่ต่อ Mongo/ไฟล์ ทดสอบมือด้วย `npm run dev`
 - `user-access.test.ts`: `equipment` อยู่ท้าย `FEATURES` · ไม่อยู่ใน default · ผู้จัดการได้
 - `api-guard-coverage.test.ts` ผ่านโดยไม่แก้ allowlist
 - `npm test`, `npm run lint`, `npm run build` ผ่าน

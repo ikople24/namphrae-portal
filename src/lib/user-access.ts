@@ -14,6 +14,7 @@ export const FEATURES = [
   'settings',
   'saraban',
   'files',
+  'equipment',
 ] as const;
 export type FeatureKey = (typeof FEATURES)[number];
 
@@ -35,6 +36,7 @@ export const FEATURE_HOME: Record<FeatureKey, string> = {
   // สิทธิ์ files คือสิทธิ์ "จัดการ" (อัปโหลด/แก้ชื่อ/ลบ) — การดูคลังไฟล์เปิดให้สมาชิกทุกคน
   // (สเปก 2026-10-31 ข้อ 3) แต่หน้าแรกของคนที่มีสิทธิ์นี้อย่างเดียวก็คือคลังไฟล์
   files: '/admin/files',
+  equipment: '/admin/equipment',
 };
 
 export const FEATURE_LABELS: { key: FeatureKey; label: string }[] = [
@@ -47,6 +49,7 @@ export const FEATURE_LABELS: { key: FeatureKey; label: string }[] = [
   { key: 'settings', label: 'ตั้งค่าเว็บ' },
   { key: 'saraban', label: 'ระบบสารบรรณ' },
   { key: 'files', label: 'คลังไฟล์ (อัปโหลด/ลบ)' },
+  { key: 'equipment', label: 'ยืม–คืนครุภัณฑ์' },
 ];
 
 export type ResolvedAccess = { features: FeatureKey[]; isManager: boolean };
