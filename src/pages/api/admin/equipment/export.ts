@@ -39,6 +39,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       `attachment; filename="${exportFileName(type, nowBangkok().slice(0, 10))}"`
     );
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     // res.end ส่งสตริงตรง ๆ ไม่ผ่านการแปลงของ res.send/json
     res.status(200).end(csv);
   } catch (err) {
