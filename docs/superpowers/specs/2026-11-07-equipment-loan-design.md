@@ -129,9 +129,9 @@ type AuditEntry = {
 1. ตรวจ schema · หา loan ไม่มี → `not_found` · `returnedAt < loan.borrowedAt` → `return_before_borrow`
 2. `findOneAndUpdate({ id: loanId, $expr: { $lte: [{ $add: ['$returned', qty] }, '$qty'] } }, { $inc: { returned: qty } })`
    ไม่ได้เอกสาร → `return_exceeds_outstanding`
-3. `$inc: { onLoan: -qty }` ที่ครุภัณฑ์ของรายการยืม
-4. insert `Return` · เขียน audit `return`
-   - ขั้น 3–4 ล้ม = log error พร้อม loanId (ยอดค้างของรายการยืมถูกต้องแล้ว ซึ่งเป็นตัวจริงที่ผู้ใช้เห็น)
+3. insert `Return` — ล้ม = ย้อน `$inc: { returned: -qty }` ที่รายการยืมแล้วโยนต่อ (ผู้ใช้กดซ้ำได้ ไม่นับยอดซ้ำ)
+4. `$inc: { onLoan: -qty }` ที่ครุภัณฑ์ (filter `onLoan >= qty` ไม่ติดลบ) · เขียน audit `return`
+   - ขั้น 4 ล้ม = log error พร้อม loanId แต่ไม่โยน (การคืนบันทึกแล้วจริง · onLoan สูงกว่าจริง = ทิศปลอดภัย ยืมได้น้อยลง ไม่ใช่ยืมเกิน)
 
 **แก้ครุภัณฑ์** (`updateAsset`)
 - `findOneAndUpdate({ id, onLoan: { $lte: quantityใหม่ } }, { $set: {...} })`
@@ -206,7 +206,7 @@ dev fallback (ไฟล์ JSON) ทำขั้นเดียวกันแ�
 `{ href: '/admin/equipment', label: 'ยืม–คืนครุภัณฑ์', icon: 'inventory_2', exact: false, feature: 'equipment' }`
 — ต้องเพิ่ม `'inventory_2'` ใน `ICON_NAMES` ของ `src/lib/icons.ts` ก่อน (ไม่งั้นแสดงเป็นข้อความ)
 
-**`EquipmentTabs`** (`src/components/equipment/EquipmentTabs.tsx`) แถบแท็บใต้หัวหน้า ไฮไลต์ตาม route
+**`EquipmentShell`** (`src/components/equipment/EquipmentShell.tsx`) `AdminLayout` + แถบแท็บใต้หัวหน้า ไฮไลต์ตาม route
 เลื่อนแนวนอนได้บนมือถือ: ภาพรวม · ครุภัณฑ์ · ผู้ยืม · ยืม · รับคืน · รายงาน
 
 | Route | เนื้อหา |
@@ -264,7 +264,7 @@ dev fallback (ไฟล์ JSON) ทำขั้นเดียวกันแ�
 | `src/lib/equipment-http.ts` | SERVER ONLY: แปลง error ของ store/zod เป็น response |
 | `src/lib/equipment-api.ts` | client API + SWR keys |
 | `src/pages/api/admin/equipment/*.ts` · `assets/[id].ts` · `borrowers/[id].ts` | route ข้อ 4 |
-| `src/components/equipment/EquipmentTabs.tsx` | แถบแท็บ |
+| `src/components/equipment/EquipmentShell.tsx` | `AdminLayout` + แถบแท็บ |
 | `src/components/equipment/*` | ฟอร์ม/กล่องที่ใช้ร่วม (เช่น `AssetDialog`, `BorrowerDialog`) |
 | `src/pages/admin/equipment/{index,assets,borrowers,loans,returns,reports}.tsx` | หน้าจอข้อ 5 |
 | แก้ `user-access.ts`, `user-access.test.ts`, `AdminLayout.tsx`, `icons.ts`, `.gitignore` | ข้อ 3 และ 5 |

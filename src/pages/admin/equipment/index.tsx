@@ -36,7 +36,7 @@ function OverviewPage() {
         ))}
       </div>
 
-      <Panel title="รายการที่ยังไม่คืน">
+      <Panel title="รายการค้างคืนล่าสุด (สูงสุด 12 รายการ)">
         <OutstandingTable
           loans={data?.recent}
           error={error}

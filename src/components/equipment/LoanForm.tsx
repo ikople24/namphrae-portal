@@ -8,7 +8,7 @@ import {
   SelectField,
   TextAreaField,
 } from '@/components/equipment/ui';
-import { nowBangkok } from '@/lib/equipment';
+import { DATETIME_MAX, DATETIME_MIN, nowBangkok } from '@/lib/equipment';
 import { equipmentErrorText, postEquipmentLoan, refreshEquipment } from '@/lib/equipment-api';
 import type { AssetView, Borrower } from '@/types/equipment';
 
@@ -72,7 +72,7 @@ export default function LoanForm({
     } catch (err) {
       setResult({ tone: 'error', text: equipmentErrorText(err) });
       // ถูกปฏิเสธ (เช่น คนอื่นยืมไปก่อน) → ดึงยอดคงเหลือใหม่ให้ dropdown ตรงความจริง
-      await refreshEquipment('assets');
+      await refreshEquipment('assets', 'borrowers');
     } finally {
       setBusy(false);
     }
@@ -122,8 +122,8 @@ export default function LoanForm({
           onChange={set('qty')}
           disabled={busy}
         />
-        <Field label="วันและเวลายืม" type="datetime-local" required value={form.borrowedAt} onChange={set('borrowedAt')} disabled={busy} />
-        <Field label="กำหนดคืน" type="datetime-local" required min={form.borrowedAt} value={form.dueAt} onChange={set('dueAt')} disabled={busy} />
+        <Field label="วันและเวลายืม" type="datetime-local" required min={DATETIME_MIN} max={DATETIME_MAX} value={form.borrowedAt} onChange={set('borrowedAt')} disabled={busy} />
+        <Field label="กำหนดคืน" type="datetime-local" required min={form.borrowedAt || DATETIME_MIN} max={DATETIME_MAX} value={form.dueAt} onChange={set('dueAt')} disabled={busy} />
         <Field label="สถานที่นำไปใช้" maxLength={250} value={form.place} onChange={set('place')} disabled={busy} />
         <Field label="วัตถุประสงค์" maxLength={350} value={form.purpose} onChange={set('purpose')} disabled={busy} />
       </div>

@@ -7,7 +7,7 @@ import {
   SelectField,
   TextAreaField,
 } from '@/components/equipment/ui';
-import { formatLocalDateTime, nowBangkok } from '@/lib/equipment';
+import { DATETIME_MAX, DATETIME_MIN, formatLocalDateTime, nowBangkok } from '@/lib/equipment';
 import { equipmentErrorText, postEquipmentReturn, refreshEquipment } from '@/lib/equipment-api';
 import type { LoanView } from '@/types/equipment';
 
@@ -100,7 +100,8 @@ export default function ReturnForm({
           label="วันและเวลาที่คืน"
           type="datetime-local"
           required
-          min={picked?.borrowedAt}
+          min={picked?.borrowedAt ?? DATETIME_MIN}
+          max={DATETIME_MAX}
           value={form.returnedAt}
           onChange={set('returnedAt')}
           disabled={busy}

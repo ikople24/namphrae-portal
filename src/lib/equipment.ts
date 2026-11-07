@@ -182,8 +182,12 @@ function csvCell(value: unknown): string {
 }
 
 /** BOM นำหน้าให้ Excel อ่าน UTF-8 ถูก · ไม่มีแถว = BOM + หัวคอลัมน์ */
+/** ขอบช่อง datetime-local ฝั่ง browser — ตรงกับ isLocalDateTime (ปี ค.ศ. 1900–2100) กันกรอกปี พ.ศ. */
+export const DATETIME_MIN = '1900-01-01T00:00';
+export const DATETIME_MAX = '2100-12-31T23:59';
+
 export function toCsv(header: string[], rows: unknown[][]): string {
-  return '﻿' + [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+  return '\uFEFF' + [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
 
 const csvDateTime = (value: string) => value.replace('T', ' ');

@@ -22,7 +22,7 @@ function AssetsPage() {
   async function onSaved(message: string) {
     setEditing(null);
     setNotice(message);
-    await refreshEquipment('assets', 'summary', 'loans');
+    await refreshEquipment('assets', 'summary', 'loans', 'returns');
   }
 
   return (
