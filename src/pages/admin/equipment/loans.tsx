@@ -17,7 +17,15 @@ function LoansPage() {
   return (
     <EquipmentShell>
       <Panel title="ทำรายการยืม">
-        <LoanForm assets={assets.data} borrowers={borrowers.data} />
+        <LoanForm
+          assets={assets.data}
+          borrowers={borrowers.data}
+          loadFailed={Boolean(assets.error || borrowers.error)}
+          onRetry={() => {
+            void assets.mutate();
+            void borrowers.mutate();
+          }}
+        />
       </Panel>
 
       <Panel title="ประวัติการยืม">

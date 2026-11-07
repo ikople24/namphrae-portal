@@ -1,6 +1,13 @@
 import Link from 'next/link';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Field, Notice, primaryButton, SelectField, TextAreaField } from '@/components/equipment/ui';
+import {
+  Field,
+  FormLoading,
+  Notice,
+  primaryButton,
+  SelectField,
+  TextAreaField,
+} from '@/components/equipment/ui';
 import { nowBangkok } from '@/lib/equipment';
 import { equipmentErrorText, postEquipmentLoan, refreshEquipment } from '@/lib/equipment-api';
 import type { AssetView, Borrower } from '@/types/equipment';
@@ -16,7 +23,8 @@ type FormState = {
   note: string;
 };
 
-// เรียกตอน client เท่านั้น (ฟอร์มวาดหลัง SWR ได้ข้อมูล) — เวลาเซิร์ฟเวอร์ไม่ปนกับ hydration
+// initializer รันตอน SSR ด้วย แต่ค่าเวลาไม่ถูกวาด — ฟอร์มวาดหลัง SWR (ฝั่ง client) ได้ข้อมูลเท่านั้น
+// client คำนวณใหม่ตอน hydrate เวลาเซิร์ฟเวอร์จึงไม่ปนกับ hydration
 const blank = (): FormState => ({
   assetId: '',
   borrowerId: '',
@@ -31,15 +39,19 @@ const blank = (): FormState => ({
 export default function LoanForm({
   assets,
   borrowers,
+  loadFailed,
+  onRetry,
 }: {
   assets: AssetView[] | undefined;
   borrowers: Borrower[] | undefined;
+  loadFailed: boolean;
+  onRetry: () => void;
 }) {
   const [form, setForm] = useState(blank);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
-  if (!assets || !borrowers) return <p className="text-sm text-ink-mute">กำลังโหลด…</p>;
+  if (!assets || !borrowers) return <FormLoading failed={loadFailed} onRetry={onRetry} />;
 
   const ready = assets.filter((a) => a.available > 0);
   const picked = ready.find((a) => a.id === form.assetId);
@@ -59,6 +71,8 @@ export default function LoanForm({
       await refreshEquipment('loans', 'assets', 'summary');
     } catch (err) {
       setResult({ tone: 'error', text: equipmentErrorText(err) });
+      // ถูกปฏิเสธ (เช่น คนอื่นยืมไปก่อน) → ดึงยอดคงเหลือใหม่ให้ dropdown ตรงความจริง
+      await refreshEquipment('assets');
     } finally {
       setBusy(false);
     }

@@ -107,6 +107,19 @@ export function TableCard({ head, children }: { head: ReactNode; children: React
 }
 
 /** แถวของตาราง หรือแถวสถานะ (กำลังโหลด / โหลดล้ม + ลองใหม่ / ว่าง) */
+/** สถานะก่อนฟอร์มพร้อม: ยังโหลด / โหลดล้ม + ลองใหม่ (ไม่ค้าง "กำลังโหลด…" ตลอดเมื่อ API ล้มถาวร) */
+export function FormLoading({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  if (!failed) return <p className="text-sm text-ink-mute">กำลังโหลด…</p>;
+  return (
+    <p className="text-sm text-ink-soft">
+      โหลดข้อมูลไม่สำเร็จ{' '}
+      <button type="button" onClick={onRetry} className="font-semibold text-emerald-deep underline">
+        ลองใหม่
+      </button>
+    </p>
+  );
+}
+
 export function TableBody<T>({
   items,
   error,

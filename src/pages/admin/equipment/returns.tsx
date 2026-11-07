@@ -16,7 +16,11 @@ function ReturnsPage() {
   return (
     <EquipmentShell>
       <Panel title="บันทึกรับคืน">
-        <ReturnForm loans={loans.data} />
+        <ReturnForm
+          loans={loans.data}
+          loadFailed={Boolean(loans.error)}
+          onRetry={() => void loans.mutate()}
+        />
       </Panel>
 
       <Panel title="ประวัติรับคืน">

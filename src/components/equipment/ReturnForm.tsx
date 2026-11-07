@@ -1,11 +1,19 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Field, Notice, primaryButton, SelectField, TextAreaField } from '@/components/equipment/ui';
+import {
+  Field,
+  FormLoading,
+  Notice,
+  primaryButton,
+  SelectField,
+  TextAreaField,
+} from '@/components/equipment/ui';
 import { formatLocalDateTime, nowBangkok } from '@/lib/equipment';
 import { equipmentErrorText, postEquipmentReturn, refreshEquipment } from '@/lib/equipment-api';
 import type { LoanView } from '@/types/equipment';
 
 type FormState = { loanId: string; qty: string; returnedAt: string; condition: string; note: string };
 
+// initializer รันตอน SSR ด้วย แต่ค่าเวลาไม่ถูกวาด — ฟอร์มวาดหลัง SWR (ฝั่ง client) ได้ข้อมูลเท่านั้น
 const blank = (): FormState => ({
   loanId: '',
   qty: '1',
@@ -14,12 +22,20 @@ const blank = (): FormState => ({
   note: '',
 });
 
-export default function ReturnForm({ loans }: { loans: LoanView[] | undefined }) {
+export default function ReturnForm({
+  loans,
+  loadFailed,
+  onRetry,
+}: {
+  loans: LoanView[] | undefined;
+  loadFailed: boolean;
+  onRetry: () => void;
+}) {
   const [form, setForm] = useState(blank);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
-  if (!loans) return <p className="text-sm text-ink-mute">กำลังโหลด…</p>;
+  if (!loans) return <FormLoading failed={loadFailed} onRetry={onRetry} />;
 
   const open = loans.filter((l) => l.outstanding > 0);
   const picked = open.find((l) => l.id === form.loanId);
@@ -44,6 +60,8 @@ export default function ReturnForm({ loans }: { loans: LoanView[] | undefined })
       await refreshEquipment('returns', 'loans', 'assets', 'summary');
     } catch (err) {
       setResult({ tone: 'error', text: equipmentErrorText(err) });
+      // ถูกปฏิเสธ (เช่น คนอื่นรับคืนไปก่อน) → ดึงยอดค้างใหม่ให้ dropdown ตรงความจริง
+      await refreshEquipment('loans');
     } finally {
       setBusy(false);
     }

@@ -20,7 +20,7 @@ const EXPORTS: { type: ExportType; label: string }[] = [
 
 function ReportsPage() {
   const loans = useSWR<LoanView[]>(EQUIPMENT_KEYS.loans, adminFetcher);
-  // key เดียวกับ AdminLayout — SWR ใช้ผลร่วมกัน ไม่ยิงซ้ำ
+  // key เดียวกับ AdminLayout — SWR ใช้ผลร่วมกัน ไม่ยิงซ้ำ (โหมด dev-open AdminLayout ไม่ยิง หน้านี้ยิงเอง)
   const { data: me } = useSWR<{ isManager?: boolean }>('/api/admin/me', adminFetcher, {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
