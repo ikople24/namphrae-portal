@@ -86,6 +86,8 @@ function BorrowersPage() {
 
       {editing ? (
         <BorrowerDialog
+          // key: เปลี่ยนเป้าหมาย (เพิ่ม ↔ แก้ไข / แถวอื่น) แล้วฟอร์มต้องเริ่มใหม่ ไม่งั้นข้อมูลที่พิมพ์ค้างจะบันทึกทับรายการอื่น
+          key={editing === 'new' ? 'new' : editing.id}
           borrower={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={(message) => void onSaved(message)}
