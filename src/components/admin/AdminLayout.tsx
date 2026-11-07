@@ -19,6 +19,7 @@ const NAV = [
   { href: '/admin/map', label: 'ไฟล์แผนที่', icon: 'layers', exact: false, feature: 'map' },
   { href: '/admin/forest', label: 'ข้อมูลป่าไม้', icon: 'forest', exact: false, feature: 'forest' },
   { href: '/admin/files', label: 'คลังไฟล์', icon: 'folder', exact: false, feature: 'member' },
+  { href: '/admin/equipment', label: 'ยืม–คืนครุภัณฑ์', icon: 'inventory_2', exact: false, feature: 'equipment' },
   { href: '/saraban', label: 'ระบบสารบรรณ', icon: 'mail', exact: false, feature: 'saraban' },
   { href: '/admin/settings', label: 'ตั้งค่าเว็บไซต์', icon: 'tune', exact: false, feature: 'settings' },
   { href: '/admin/users', label: 'จัดการผู้ใช้', icon: 'group', exact: false, feature: 'manager' },
