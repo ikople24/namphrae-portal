@@ -32,6 +32,12 @@ describe('isLocalDateTime', () => {
     expect(isLocalDateTime('2026-11-07T24:00')).toBe(false);
     expect(isLocalDateTime('')).toBe(false);
   });
+
+  it('ปฏิเสธปีนอกช่วง ค.ศ. 1900–2100 (เช่นกรอกเป็น พ.ศ.)', () => {
+    expect(isLocalDateTime('2569-11-07T14:30')).toBe(false);
+    expect(isLocalDateTime('1899-12-31T23:59')).toBe(false);
+    expect(isLocalDateTime('2100-12-31T23:59')).toBe(true);
+  });
 });
 
 describe('assetInputSchema', () => {

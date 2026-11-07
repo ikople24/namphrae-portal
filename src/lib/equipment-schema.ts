@@ -6,9 +6,15 @@ import { z } from 'zod';
 
 export const LOCAL_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
-/** 'YYYY-MM-DDTHH:mm' ที่เป็นวันเวลาจริง — 2026-02-30T10:00 / T24:00 ไม่ผ่าน (เทียบไป–กลับ) */
+/**
+ * 'YYYY-MM-DDTHH:mm' ที่เป็นวันเวลาจริง — 2026-02-30T10:00 / T24:00 ไม่ผ่าน (เทียบไป–กลับ)
+ * ปี ค.ศ. 1900–2100 เท่านั้น: ช่อง datetime-local รับปี พ.ศ. 2569 ได้เงียบ ๆ แล้วคลาด 543 ปี
+ * (กำหนดคืนไม่มีวันเกิน) — กันแบบเดียวกับ iso-date.ts / saraban-schema.ts
+ */
 export function isLocalDateTime(value: string): boolean {
   if (!LOCAL_DATETIME.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  if (year < 1900 || year > 2100) return false;
   const t = Date.parse(`${value}:00Z`);
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 16) === value;
 }
