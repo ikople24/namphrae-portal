@@ -1,10 +1,13 @@
 // ชิ้น UI ที่หน้า /admin/equipment/* ใช้ร่วม — หน้าตาตามหน้าคลังไฟล์ (src/pages/admin/files.tsx)
-import type {
-  FormEvent,
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import {
+  useEffect,
+  useId,
+  useRef,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react';
 
 export const inputClass =
@@ -159,6 +162,17 @@ export function Dialog({
   onSubmit: () => void;
   children: ReactNode;
 }) {
+  const titleId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  // เปิดแล้วย้ายโฟกัสเข้าช่องแรก (ไม่งั้น Escape ไม่ถึง onKeyDown เพราะโฟกัสค้างที่ปุ่มนอกกล่อง)
+  // ปิดแล้วคืนโฟกัสให้ปุ่มที่กดเปิด
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const form = formRef.current;
+    const first = form?.querySelector<HTMLElement>('input, select, textarea, button');
+    (first ?? form)?.focus();
+    return () => opener?.focus();
+  }, []);
   function submit(e: FormEvent) {
     e.preventDefault();
     onSubmit();
@@ -167,14 +181,19 @@ export function Dialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="equipment-dialog-title"
+      aria-labelledby={titleId}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !busy) onClose();
       }}
       className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-4"
     >
-      <form onSubmit={submit} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-xl">
-        <h2 id="equipment-dialog-title" className="font-display text-lg font-semibold text-ink">
+      <form
+        ref={formRef}
+        tabIndex={-1}
+        onSubmit={submit}
+        className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-xl outline-none"
+      >
+        <h2 id={titleId} className="font-display text-lg font-semibold text-ink">
           {title}
         </h2>
         {children}
